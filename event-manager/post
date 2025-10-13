@@ -1,0 +1,151 @@
+weather.html 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Weather App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 50px;
+    }
+    input {
+      padding: 8px;
+      font-size: 16px;
+    }
+    button {
+      padding: 8px 16px;
+      font-size: 16px;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #weather {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌤 Simple Weather App</h1>
+  <input type="text" id="city" placeholder="Enter city name">
+  <button id="getWeather">Get Weather</button>
+
+  <div id="weather"></div>
+
+  <script>
+    const weatherDiv = document.getElementById('weather');
+    const button = document.getElementById('getWeather');
+
+    button.addEventListener('click', async () => {
+      const city = document.getElementById('city').value.trim();
+      if (!city) {
+        weatherDiv.innerHTML = "Please enter a city name ";
+        return;
+      }
+
+      weatherDiv.innerHTML = "Loading weather... ";
+
+      // Step 1: Get city coordinates using geocoding
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}`;
+      try {
+        const geoRes = await fetch(geoUrl);
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          weatherDiv.innerHTML = "City not found ";
+          return;
+        }
+
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // Step 2: Fetch weather using coordinates
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+        const weatherRes = await fetch(weatherUrl);
+        const weatherData = await weatherRes.json();
+
+        const temp = weatherData.current_weather.temperature;
+        const wind = weatherData.current_weather.windspeed;
+
+        weatherDiv.innerHTML = `
+          <p> <b>${name}, ${country}</b></p>
+          <p>Temperature: ${temp}°C</p>
+          <p>Wind Speed: ${wind} km/h</p>
+        `;
+      } catch (error) {
+        weatherDiv.innerHTML = "Error fetching data ";
+      }
+    });
+  </script>
+
+</body>
+</html>
+
+fruits.js
+
+const express = require('express');
+const Joi = require('joi');
+const app = express();
+
+app.use(express.json());
+
+let fruits = [
+  { id: 1, name: 'Apple' },
+  { id: 2, name: 'Banana' },
+  { id: 3, name: 'Kiwi' }
+];
+
+// GET all fruits
+app.get('/api/fruits', (req, res) => res.send(fruits));
+
+// GET fruit by id
+app.get('/api/fruits/:id', (req, res) => {
+  const fruit = fruits.find(f => f.id === parseInt(req.params.id));
+  if (!fruit) return res.status(404).send("Fruit not found");
+  res.send(fruit);
+});
+
+// POST new fruit
+app.post('/api/fruits', (req, res) => {
+  const schema = Joi.object({ name: Joi.string().min(3).required() });
+  const { error } = schema.validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const fruit = { id: fruits.length + 1, name: req.body.name };
+  fruits.push(fruit);
+  res.send(fruit);
+});
+
+// PUT update fruit
+app.put('/api/fruits/:id', (req, res) => {
+  const fruit = fruits.find(f => f.id === parseInt(req.params.id));
+  if (!fruit) return res.status(404).send("Fruit not found");
+
+  const schema = Joi.object({ name: Joi.string().min(3).required() });
+  const { error } = schema.validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  fruit.name = req.body.name;
+  res.send(fruit);
+});
+
+// DELETE fruit
+app.delete('/api/fruits/:id', (req, res) => {
+  const index = fruits.findIndex(f => f.id === parseInt(req.params.id));
+  if (index === -1) return res.status(404).send("Fruit not found");
+
+  const deleted = fruits.splice(index, 1);
+  res.send(deleted[0]);
+});
+
+// Start server
+const port = process.env.PORT || 8080;
+app.listen(port, () => console.log(`Listening on port ${port}`));
