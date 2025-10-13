@@ -1,0 +1,121 @@
+Step 1: Download and Extract Hadoop
+Same as before:
+wget https://downloads.apache.org/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz
+tar -xvzf hadoop-3.3.6.tar.gz
+sudo mv hadoop-3.3.6 /usr/local/hadoop
+
+Step 2: Set Environment Variables
+Add to ~/.bashrc:
+export HADOOP_HOME=/usr/local/hadoop
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk
+export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
+export HADOOP_CLASSPATH=$($HADOOP_HOME/bin/hadoop classpath)
+export HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop
+
+source ~/.bashrc
+
+Step 3: Create HDFS Directories
+Hadoop uses HDFS to store data. Create folders for NameNode and DataNode:
+mkdir -p ~/hdfs/namenode
+mkdir -p ~/hdfs/datanode
+
+Step 4: Configure Hadoop (Minimal Config)
+You need minimal changes in XML files for HDFS. Only these two:
+cd $HADOOP_HOME/etc/hadoop
+nano core-site.xml
+core-site.xml (for HDFS URL)
+<configuration>
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://localhost:9000</value>
+  </property>
+</configuration>
+nano hdfs-site.xml
+
+hdfs-site.xml (for storage dirs & replication)
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///home/yourusername/hdfs/namenode</value>
+  </property>
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///home/yourusername/hdfs/datanode</value>
+  </property>
+</configuration>
+Replace yourusername with your Linux username.
+
+
+Before Starting DFS:
+Run these commands:
+
+sudo apt update
+sudo apt install openssh-server
+
+
+Then check SSH status:
+sudo systemctl status ssh
+
+
+If it’s inactive:
+sudo systemctl start ssh
+sudo systemctl enable ssh
+
+2️⃣ Create SSH key (if not created)
+
+Run:
+
+ssh-keygen -t rsa -P ""
+(Just press Enter for all prompts — it will create ~/.ssh/id_rsa.)
+
+3️⃣ Add your key to authorized_keys
+cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+
+4️⃣ Test SSH connection
+ssh localhost
+
+
+If it logs in without asking for a password, it’s perfect.
+If it asks for a password, Hadoop scripts will fail — recheck file permissions above.
+Step 5: Format HDFS NameNode
+hdfs namenode -format
+
+Step 6: Start HDFS Services
+
+cd $HADOOP_HOME/sbin
+# Start HDFS
+start-dfs.sh
+
+# Optional: check running daemons
+jps
+You should see:
+NameNode
+DataNode
+SecondaryNameNode
+
+Step 7: Put Input File into HDFS
+Create an HDFS input folder and upload your file:
+hdfs dfs -mkdir -p /input
+hdfs dfs -put local_input.txt /input
+Check files:
+hdfs dfs -ls /input
+
+Step 8: Run Prebuilt WordCount Example on HDFS
+hadoop jar $HADOOP_HOME/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /input /output
+
+Step 9: View Output
+hdfs dfs -cat /output/part-r-00000
+Expected output:
+hadoop 1
+hello 2
+world 1
+
+Step 10: Clean Up HDFS (Optional)
+Hadoop won’t overwrite output folders, so remove before rerun:
+hdfs dfs -rm -r /output
