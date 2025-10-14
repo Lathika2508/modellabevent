@@ -1,0 +1,33 @@
+java -version
+sudo apt-get install default-jdk
+scala –version
+sudo apt-get install scala
+
+wget https://mirror.lyrahosting.com/apache/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz
+
+tar xvf spark-1.6.1-bin-hadoop2.6.tgz
+
+sudo su
+mv spark-3.5.0-bin-hadoop3 /home/ubuntu/spark
+ls
+cd spark
+ls
+nano ~/.bashrc
+
+export SPARK_HOME=/home/ubuntu/spark
+export PATH=$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin
+
+echo "hello world
+hello spark
+hello scala" > /home/ubuntu/spark/input.txt
+
+spark-shell
+
+scala> val inputfile = sc.textFile ("/home/ubuntu/spark/input.txt")
+
+scala> val counts = inputfile. flatMap (line => line. Split (" ")).map(word=> (word, 1)).reduceByKey(_+_)
+
+
+scala> counts.collect().foreach(println)
+
+scala>counts.saveAsTextFile ("output")
