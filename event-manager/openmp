@@ -1,0 +1,224 @@
+sudo apt-get install gcc
+
+Example 1: Fibonacci Series using OpenMP
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int n, i;
+    printf("Enter number of terms: ");
+    scanf("%d", &n);
+    int fib[n];
+    fib[0] = 0;
+    fib[1] = 1;
+
+    #pragma omp parallel for
+    for(i = 2; i < n; i++) {
+        fib[i] = fib[i-1] + fib[i-2];
+    }
+
+    printf("Fibonacci Series: ");
+    for(i = 0; i < n; i++)
+        printf("%d ", fib[i]);
+    printf("\n");
+
+    return 0;
+}
+💻 How to compile & run:
+gcc -fopenmp fib_openmp.c -o fib
+./fib
+________________________________________
+✅ Example 2: Check Prime Numbers using OpenMP
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int n, i, count = 0;
+    printf("Enter a number: ");
+    scanf("%d", &n);
+
+    #pragma omp parallel for reduction(+:count)
+    for(i = 1; i <= n; i++) {
+        if(n % i == 0)
+            count++;
+    }
+
+    if(count == 2)
+        printf("%d is a Prime Number\n", n);
+    else
+        printf("%d is NOT a Prime Number\n", n);
+
+    return 0;
+}
+💻 Run it:
+gcc -fopenmp prime_openmp.c -o prime
+./prime
+________________________________________
+🖥️ PART 2: MPI (Distributed Parallelism)
+MPI runs multiple processes, possibly across different computers (or cores).
+✅ Example 3: Fibonacci using MPI
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[]) {
+    int rank, size, n, i, fib[100];
+    MPI_Init(&argc, &argv);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    if(rank == 0) {
+        printf("Enter number of terms: ");
+        scanf("%d", &n);
+    }
+
+    MPI_Bcast(&n, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    fib[0] = 0;
+    fib[1] = 1;
+    for(i = 2; i < n; i++)
+        fib[i] = fib[i-1] + fib[i-2];
+
+    if(rank == 0) {
+        printf("Fibonacci Series: ");
+        for(i = 0; i < n; i++)
+            printf("%d ", fib[i]);
+        printf("\n");
+    }
+
+    MPI_Finalize();
+    return 0;
+}
+💻 Compile and run:
+mpicc fib_mpi.c -o fib_mpi
+mpirun -np 4 ./fib_mpi
+________________________________________
+✅ Example 4: Prime Check using MPI
+#include <stdio.h>
+#include <mpi.h>
+
+int main(int argc, char *argv[]) {
+    int rank, size, n, i, count = 0, local_count = 0;
+
+    MPI_Init(&argc, &argv);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    if(rank == 0) {
+        printf("Enter a number: ");
+        scanf("%d", &n);
+    }
+
+    MPI_Bcast(&n, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    for(i = rank + 1; i <= n; i += size) {
+        if(n % i == 0)
+            local_count++;
+    }
+
+    MPI_Reduce(&local_count, &count, 1, MPI_INT, MPI_SUM, 0, MPI_COMM_WORLD);
+
+    if(rank == 0) {
+        if(count == 2)
+            printf("%d is Prime\n", n);
+        else
+            printf("%d is NOT Prime\n", n);
+    }
+
+    MPI_Finalize();
+    return 0;
+}
+💻 Run it:
+mpicc prime_mpi.c -o prime_mpi
+mpirun -np 4 ./prime_mpi
+
+
+
+
+
+
+Sample 1: Hello World
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    #pragma omp parallel
+    {
+        printf("Hello World from thread %d\n", omp_get_thread_num());
+    }
+    return 0;
+}
+
+🔁 Sample 2: Loop Level Parallelism with Reduction
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int i, sum = 0;
+    #pragma omp parallel for reduction(+:sum)
+    for(i = 1; i <= 10; i++) {
+        sum += i;
+    }
+    printf("Sum = %d\n", sum);
+    return 0;
+}
+
+🔒 Sample 3: Using Private
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int i, n = 5;
+    #pragma omp parallel for private(i)
+    for(i = 0; i < n; i++) {
+        printf("Thread %d is processing i = %d\n", omp_get_thread_num(), i);
+    }
+    return 0;
+}
+
+🧍‍♂️ Sample 4: Using Firstprivate
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int x = 10;
+    #pragma omp parallel firstprivate(x)
+    {
+        x += omp_get_thread_num();
+        printf("Thread %d has x = %d\n", omp_get_thread_num(), x);
+    }
+    return 0;
+}
+
+🧍‍♀️ Sample 5: Using Lastprivate
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int i, x = 0;
+    #pragma omp parallel for lastprivate(x)
+    for(i = 1; i <= 5; i++) {
+        x = i * 2;
+        printf("Thread %d sets x = %d\n", omp_get_thread_num(), x);
+    }
+    printf("Final value of x (lastprivate) = %d\n", x);
+    return 0;
+}
+
+⚖️ Sample 6: Using Critical Section
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int sum = 0;
+    #pragma omp parallel
+    {
+        int local = omp_get_thread_num();
+        #pragma omp critical
+        {
+            sum += local;
+            printf("Thread %d added %d, total sum = %d\n", local, local, sum);
+        }
+    }
+    printf("Final sum = %d\n", sum);
+    return 0;
+}
